@@ -1,0 +1,92 @@
+import 'dart:convert';
+
+import 'package:easylesson/api.dart';
+import 'package:easylesson/models.dart';
+import 'package:easylesson/store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Map<String, dynamic> _week(List<String> monday) => {
+      for (var d = 0; d < 5; d++)
+        'giorno$d': {
+          for (var h = 0; h < 7; h++) 'ora${h + 1}': d == 0 && h < monday.length ? monday[h] : (h < 2 ? 'A026 Rossi' : ''),
+          'oreGiorno': '7',
+        },
+    };
+
+void main() {
+  final slots = slotsFrom(defaultOreLabels); // 07:50 - 08:40, 08:40 - 09:30, ... 10:20-10:30 ricreazione
+
+  group('adesso', () {
+    final w = WeekSchedule.fromJson(_week(['A026 Rossi', 'A041 Bianchi', '', 'A020 Verdi']), prof: false);
+    // 2026-11-30 è lunedì.
+    test('durante una lezione: in corso, prossima, barra', () {
+      final n = nowInfo(w, slots, DateTime(2026, 11, 30, 8, 15))!;
+      expect(n.current, 0);
+      expect(n.next, 1);
+      expect(n.minutesLeft, 25);
+      expect(n.progress, closeTo(0.5, 0.01));
+    });
+    test('ora buca e ricreazione: niente in corso, si salta alla prossima con lezione', () {
+      final n = nowInfo(w, slots, DateTime(2026, 11, 30, 10, 25))!; // ricreazione
+      expect(n.current, isNull);
+      expect(n.next, 3);
+      expect(n.minutesLeft, 5);
+    });
+    test('prima della campanella e dopo l\'ultima ora', () {
+      expect(nowInfo(w, slots, DateTime(2026, 11, 30, 7, 30))!.next, 0);
+      expect(nowInfo(w, slots, DateTime(2026, 11, 30, 11, 30)), isNull);
+      expect(nowInfo(w, slots, DateTime(2026, 12, 5, 9, 0)), isNull); // sabato
+    });
+  });
+
+  group('aggiornamento e avvisi', () {
+    late http.Response Function(http.Request) reply;
+    late AppStore store;
+    const ref = ScheduleRef('3c bs', prof: false);
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      reply = (_) => http.Response(jsonEncode(jsonEncode(_week(['A026 Rossi']))), 200);
+      store = AppStore(
+        await SharedPreferences.getInstance(),
+        api: EasyLessonApi(client: MockClient((r) async => reply(r))),
+      );
+    });
+
+    test('scarica e salva; niente avviso finché il server risponde', () async {
+      await store.fetch(ref);
+      expect(store.week(ref), isNotNull);
+      expect(store.errors[ref.key], isNull);
+    });
+
+    test('server che risponde con errore o JSON rotto = "non si carica", l\'orario salvato resta', () async {
+      await store.fetch(ref);
+      reply = (_) => http.Response('{rotto', 200);
+      await store.fetch(ref);
+      expect(store.errors[ref.key], LoadError.server);
+      expect(store.week(ref), isNotNull);
+      reply = (_) => http.Response('no', 500);
+      await store.fetch(ref);
+      expect(store.errors[ref.key], LoadError.server);
+    });
+
+    test('senza rete = offline', () async {
+      reply = (_) => throw http.ClientException('no network');
+      await store.fetch(ref);
+      expect(store.errors[ref.key], LoadError.offline);
+      expect(store.week(ref), isNull);
+    });
+
+    test('il mio orario cambiato: si salva cosa è diverso', () async {
+      await store.setMine(ref);
+      await store.fetch(ref);
+      expect(store.changes, isEmpty);
+      reply = (_) => http.Response(jsonEncode(jsonEncode(_week(['A020 Verdi']))), 200);
+      await store.fetch(ref);
+      expect(store.changes.single, contains('Lunedì 1ª ora'));
+    });
+  });
+}
