@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:easylesson/api.dart';
 import 'package:easylesson/models.dart';
 import 'package:easylesson/store.dart';
+import 'package:easylesson/ui/home.dart' show scheduleText;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -39,6 +40,13 @@ void main() {
       final n = nowInfo(w, slots, DateTime(2026, 11, 30, 9, 45))!; // 3ª ora vuota
       expect(n.current, isNull);
       expect(n.next, 3);
+    });
+    test('orario da condividere: solo le ore con lezione', () {
+      final t = scheduleText(const ScheduleRef('1a it', prof: false), w, slots);
+      expect(t, startsWith('Orario 1A IT'));
+      expect(t, contains('Lunedì'));
+      expect(t, isNot(contains('09:30')));
+      expect(t, contains('https://'));
     });
     test('prima della campanella e dopo l\'ultima ora', () {
       expect(nowInfo(w, slots, DateTime(2026, 11, 30, 7, 30))!.next, 0);

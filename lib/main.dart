@@ -19,9 +19,15 @@ Future<void> main() async {
 }
 
 /// Da tenere uguale a `version` in pubspec.yaml.
-const appVersion = '2.0.1';
+const appVersion = '2.0.2';
 
 const defaultSeed = Color(0xFF3B82F6);
+
+/// Dove arrivano le segnalazioni ("Segnala un problema").
+const supportEmail = 'andrea.bonanno@isrosselliaprilia.edu.it';
+
+/// La versione web, messa in fondo all'orario condiviso.
+const webUrl = 'https://andrea-nonloso.github.io/easy-lesson-scuola/';
 
 ThemeData _theme(Brightness b, Color seed) => ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: b),
@@ -95,7 +101,7 @@ class MyScheduleTab extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(mine == null ? tr('Il mio orario', 'My timetable') : mine.displayName),
-        actions: [if (mine != null) compareAction(context, mine)],
+        actions: [if (mine != null) ScheduleMenu(scheduleRef: mine)],
       ),
       body: mine == null
           ? EmptyState(
@@ -210,9 +216,15 @@ class _SettingsPageState extends State<SettingsPage> {
               onSelectionChanged: (s) => store.setEnglish(s.first),
             ),
           ),
+          const SizedBox(height: 16),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.support_agent_rounded),
+            title: Text(tr('Assistenza', 'Support')),
+            subtitle: Text(tr('Segnala un problema', 'Report a problem')),
+            onTap: () => reportProblem(context),
+          ),
           if (store.dev) ...[
-            const SizedBox(height: 16),
-            const Divider(),
             ListTile(
               leading: const Icon(Icons.developer_mode_rounded),
               title: Text(tr('Opzioni sviluppatore', 'Developer options')),

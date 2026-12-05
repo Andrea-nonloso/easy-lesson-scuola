@@ -3,7 +3,7 @@ description: Easy Lesson - l'orario delle lezioni dell'IIS Rosselli.
 publish_to: 'none'
 
 # L'app sul Play Store (Java) è alla 1.1.8 (106): questa la sostituisce.
-version: 2.0.1+108
+version: 2.0.2+109
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -14,7 +14,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   http: ^1.2.2
+  share_plus: ^13.3.1
   shared_preferences: ^2.3.2
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
