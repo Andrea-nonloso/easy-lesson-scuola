@@ -11,8 +11,34 @@ import 'compare.dart';
 import 'schedule.dart';
 import 'search.dart';
 
-const _monthsIt = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-const _monthsEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const _monthsIt = [
+  'gennaio',
+  'febbraio',
+  'marzo',
+  'aprile',
+  'maggio',
+  'giugno',
+  'luglio',
+  'agosto',
+  'settembre',
+  'ottobre',
+  'novembre',
+  'dicembre'
+];
+const _monthsEn = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+];
 
 /// "Giovedì 3 dicembre" / "Thursday 3 December".
 String longDate(DateTime t) => '${dayNames[t.weekday - 1]} ${t.day} ${(appEnglish ? _monthsEn : _monthsIt)[t.month - 1]}';
@@ -160,11 +186,7 @@ class _NowCardState extends State<NowCard> {
     }
 
     final cur = now.current;
-    final title = cur == null
-        ? (now.next == null ? '' : tr('Tra ${now.minutesLeft} min', 'In ${now.minutesLeft} min'))
-        : lessons[cur].isEmpty
-            ? tr('Ora libera', 'Free period')
-            : who(cur);
+    final title = cur == null ? (now.next == null ? '' : tr('Tra ${now.minutesLeft} min', 'In ${now.minutesLeft} min')) : who(cur);
     return Card(
       elevation: 0,
       color: scheme.primaryContainer,
@@ -284,10 +306,11 @@ class DayCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             for (var i = r.first; i <= r.last; i++)
-              _row(context, day.lessons[i], slots[i],
-                  past: today && (slots[i].end ?? 0) <= m,
-                  current: today && slots[i].start != null && slots[i].start! <= m && m < (slots[i].end ?? 0),
-                  prof: ref.prof),
+              if (!day.lessons[i].isEmpty)
+                _row(context, day.lessons[i], slots[i],
+                    past: today && (slots[i].end ?? 0) <= m,
+                    current: today && slots[i].start != null && slots[i].start! <= m && m < (slots[i].end ?? 0),
+                    prof: ref.prof),
           ],
         ),
       ),
@@ -298,7 +321,7 @@ class DayCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final faded = past ? scheme.onSurfaceVariant.withValues(alpha: 0.6) : null;
-    final p = l.isEmpty ? null : lessonParts(l, prof: prof);
+    final p = lessonParts(l, prof: prof);
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -316,20 +339,18 @@ class DayCard extends StatelessWidget {
             height: 20,
             margin: const EdgeInsets.only(right: 10, top: 1),
             decoration: BoxDecoration(
-              color: p == null ? Colors.transparent : subjectColor(p.subject ?? p.who, theme.brightness).withValues(alpha: past ? 0.4 : 1),
+              color: subjectColor(p.subject ?? p.who, theme.brightness).withValues(alpha: past ? 0.4 : 1),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
           Expanded(
-            child: p == null
-                ? Text(tr('Ora libera', 'Free period'), style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant, fontStyle: FontStyle.italic))
-                : Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: p.who, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      if (p.subject != null) TextSpan(text: ' · ${p.subject}'),
-                    ]),
-                    style: theme.textTheme.bodyMedium?.copyWith(color: faded),
-                  ),
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: p.who, style: const TextStyle(fontWeight: FontWeight.w600)),
+                if (p.subject != null) TextSpan(text: ' · ${p.subject}'),
+              ]),
+              style: theme.textTheme.bodyMedium?.copyWith(color: faded),
+            ),
           ),
           if (l.lab.isNotEmpty)
             Padding(

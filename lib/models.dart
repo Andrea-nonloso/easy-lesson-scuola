@@ -409,7 +409,8 @@ NowInfo? nowInfo(WeekSchedule w, List<TimeSlot> slots, DateTime now) {
   final m = now.hour * 60 + now.minute;
   final end = slots[taught.last].end;
   if (end == null || m >= end) return null;
-  final cur = currentSlot(slots.sublist(0, n), now);
+  final c = currentSlot(slots.sublist(0, n), now);
+  final cur = c != null && !lessons[c].isEmpty ? c : null; // ore senza lezione: non esistono
   int? next;
   for (final i in taught) {
     if (slots[i].start != null && slots[i].start! > m) {

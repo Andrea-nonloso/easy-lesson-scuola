@@ -19,7 +19,7 @@ Future<void> main() async {
 }
 
 /// Da tenere uguale a `version` in pubspec.yaml.
-const appVersion = '2.0.0';
+const appVersion = '2.0.1';
 
 const defaultSeed = Color(0xFF3B82F6);
 
@@ -44,7 +44,7 @@ class EasyLessonApp extends StatelessWidget {
       locale: Locale(appEnglish ? 'en' : 'it'),
       supportedLocales: const [Locale('it'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: store.asked ? const Shell() : const WelcomePage(),
+      home: const Shell(),
     );
   }
 }
@@ -68,13 +68,16 @@ class _ShellState extends State<Shell> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: tr('Home', 'Home')),
+          NavigationDestination(
+              icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: tr('Home', 'Home')),
           NavigationDestination(
               icon: const Icon(Icons.calendar_view_week_outlined),
               selectedIcon: const Icon(Icons.calendar_view_week_rounded),
               label: tr('Orario', 'Timetable')),
           NavigationDestination(
-              icon: const Icon(Icons.settings_outlined), selectedIcon: const Icon(Icons.settings_rounded), label: tr('Impostazioni', 'Settings')),
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings_rounded),
+              label: tr('Impostazioni', 'Settings')),
         ],
       ),
     );
@@ -110,40 +113,6 @@ class MyScheduleTab extends StatelessWidget {
 Future<void> chooseMine(BuildContext context) async {
   final ref = await pickRef(context, tr('Chi sei?', 'Who are you?'));
   if (ref != null && context.mounted) await StoreScope.read(context).setMine(ref);
-}
-
-/// Primo avvio (anche dopo l'aggiornamento dalla vecchia app): classe o docente, oppure salta.
-class WelcomePage extends StatelessWidget {
-  const WelcomePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              Text('Easy Lesson', style: theme.textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              Text(
-                tr('Scegli la tua classe o il tuo nome se sei un docente: il tuo orario lo trovi sempre nella scheda Orario.',
-                    'Pick your class, or your name if you\'re a teacher: your timetable will always be in the Timetable tab.'),
-                style: theme.textTheme.bodyLarge,
-              ),
-              const Spacer(),
-              FilledButton(onPressed: () => chooseMine(context), child: Text(tr('Scegli', 'Choose'))),
-              const SizedBox(height: 8),
-              TextButton(onPressed: () => StoreScope.read(context).setMine(null), child: Text(tr('Salta', 'Skip'))),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class SettingsPage extends StatefulWidget {

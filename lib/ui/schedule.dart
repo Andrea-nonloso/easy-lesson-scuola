@@ -98,12 +98,13 @@ class _ScheduleViewState extends State<ScheduleView> {
             )
           else
             for (final l in week.days[day].lessons)
-              LessonTile(
-                lesson: l,
-                slot: l.index < slots.length ? slots[l.index] : null,
-                prof: ref.prof,
-                current: now != null && now.day == day && now.current == l.index,
-              ),
+              if (!l.isEmpty)
+                LessonTile(
+                  lesson: l,
+                  slot: l.index < slots.length ? slots[l.index] : null,
+                  prof: ref.prof,
+                  current: now != null && now.day == day && now.current == l.index,
+                ),
         ],
       ),
     );
@@ -129,16 +130,6 @@ class LessonTile extends StatelessWidget {
         Text(slot?.endText ?? '', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
       ],
     );
-    if (lesson.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        child: Row(children: [
-          SizedBox(width: 48, child: time),
-          const SizedBox(width: 16),
-          Text(tr('Ora libera', 'Free period'), style: TextStyle(color: scheme.onSurfaceVariant)),
-        ]),
-      );
-    }
     final p = lessonParts(lesson, prof: prof);
     final color = subjectColor(p.subject ?? p.who, theme.brightness);
     return Padding(

@@ -35,6 +35,11 @@ void main() {
       expect(n.next, 3);
       expect(n.minutesLeft, 5);
     });
+    test('durante un\'ora senza lezione non c\'è niente "in corso"', () {
+      final n = nowInfo(w, slots, DateTime(2026, 11, 30, 9, 45))!; // 3ª ora vuota
+      expect(n.current, isNull);
+      expect(n.next, 3);
+    });
     test('prima della campanella e dopo l\'ultima ora', () {
       expect(nowInfo(w, slots, DateTime(2026, 11, 30, 7, 30))!.next, 0);
       expect(nowInfo(w, slots, DateTime(2026, 11, 30, 11, 30)), isNull);
