@@ -42,6 +42,21 @@ void main() {
     });
   });
 
+  group('prossimo giorno', () {
+    final w = WeekSchedule.fromJson(_week(['', 'A041 Bianchi', '', 'A020 Verdi']), prof: false);
+    test('lunedì prima della fine: oggi, si entra alla seconda ora', () {
+      final n = nextSchoolDay(w, slots, DateTime(2026, 11, 30, 7, 0))!;
+      expect((n.day, n.ahead), (0, 0));
+      final r = dayRange(w.days[0], slots)!;
+      expect((r.first, r.last, r.count), (1, 3, 2));
+    });
+    test('lunedì sera: domani; venerdì pomeriggio e sabato: lunedì', () {
+      expect(nextSchoolDay(w, slots, DateTime(2026, 11, 30, 20, 0)), (day: 1, ahead: 1));
+      expect(nextSchoolDay(w, slots, DateTime(2026, 12, 4, 15, 0)), (day: 0, ahead: 3));
+      expect(nextSchoolDay(w, slots, DateTime(2026, 12, 5, 9, 0)), (day: 0, ahead: 2));
+    });
+  });
+
   group('aggiornamento e avvisi', () {
     late http.Response Function(http.Request) reply;
     late AppStore store;

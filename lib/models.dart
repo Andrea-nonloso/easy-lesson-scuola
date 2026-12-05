@@ -430,3 +430,26 @@ NowInfo? nowInfo(WeekSchedule w, List<TimeSlot> slots, DateTime now) {
     minutesLeft: s.end! - m,
   );
 }
+
+/// Prima e ultima ora con lezione di un giorno, e quante sono. null se quel giorno non c'è scuola.
+({int first, int last, int count})? dayRange(DaySchedule day, List<TimeSlot> slots) {
+  final n = day.lessons.length < slots.length ? day.lessons.length : slots.length;
+  final taught = [for (var i = 0; i < n; i++) if (!day.lessons[i].isEmpty) i];
+  if (taught.isEmpty) return null;
+  return (first: taught.first, last: taught.last, count: taught.length);
+}
+
+/// Il prossimo giorno di scuola: oggi se le lezioni non sono ancora finite, altrimenti domani, lunedì…
+/// [ahead] = quanti giorni mancano.
+({int day, int ahead})? nextSchoolDay(WeekSchedule w, List<TimeSlot> slots, DateTime now) {
+  final m = now.hour * 60 + now.minute;
+  for (var ahead = 0; ahead < 7; ahead++) {
+    final d = now.add(Duration(days: ahead)).weekday - 1;
+    if (d >= w.days.length) continue;
+    final r = dayRange(w.days[d], slots);
+    if (r == null) continue;
+    if (ahead == 0 && m >= (slots[r.last].end ?? 24 * 60)) continue;
+    return (day: d, ahead: ahead);
+  }
+  return null;
+}

@@ -28,12 +28,19 @@ class AppStore extends ChangeNotifier {
 
   static const _kMine = 'mine', _kAsked = 'asked', _kTheme = 'theme', _kLang = 'lang';
   static const _kSaved = 'saved', _kLists = 'lists', _kOre = 'ore', _kChanges = 'changes';
+  static const _kSeed = 'seed', _kDev = 'dev';
 
   ScheduleRef? mine;
 
   /// La scelta della classe/docente è già stata chiesta (anche se l'utente ha saltato).
   bool asked = false;
   ThemeMode themeMode = ThemeMode.system;
+
+  /// Colore del tema scelto nelle opzioni sviluppatore (null = quello di Easy Lesson).
+  Color? seed;
+
+  /// Opzioni sviluppatore sbloccate (20 tocchi sulla versione).
+  bool dev = false;
 
   List<String> classi = [], docenti = [];
   List<String> oreLabels = [];
@@ -50,6 +57,9 @@ class AppStore extends ChangeNotifier {
     asked = _prefs.getBool(_kAsked) ?? false;
     themeMode = ThemeMode.values.asNameMap()[_prefs.getString(_kTheme)] ?? ThemeMode.system;
     appEnglish = _prefs.getString(_kLang) == 'en';
+    final sd = _prefs.getInt(_kSeed);
+    seed = sd == null ? null : Color(sd);
+    dev = _prefs.getBool(_kDev) ?? false;
     try {
       final l = jsonDecode(_prefs.getString(_kLists) ?? '{}') as Map;
       classi = List<String>.from(l['classi'] ?? const []);
@@ -173,6 +183,18 @@ class AppStore extends ChangeNotifier {
   Future<void> setTheme(ThemeMode m) async {
     themeMode = m;
     await _prefs.setString(_kTheme, m.name);
+    notifyListeners();
+  }
+
+  Future<void> setSeed(Color? c) async {
+    seed = c;
+    c == null ? await _prefs.remove(_kSeed) : await _prefs.setInt(_kSeed, c.toARGB32());
+    notifyListeners();
+  }
+
+  Future<void> unlockDev() async {
+    dev = true;
+    await _prefs.setBool(_kDev, true);
     notifyListeners();
   }
 

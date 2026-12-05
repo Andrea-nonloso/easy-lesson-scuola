@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'i18n.dart';
 import 'store.dart';
 import 'ui/common.dart';
+import 'ui/dev.dart';
 import 'ui/home.dart';
 import 'ui/schedule.dart';
 import 'ui/search.dart';
@@ -17,8 +18,13 @@ Future<void> main() async {
   runApp(StoreScope(store: store, child: const EasyLessonApp()));
 }
 
-ThemeData _theme(Brightness b) => ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3B82F6), brightness: b),
+/// Da tenere uguale a `version` in pubspec.yaml.
+const appVersion = '2.0.0';
+
+const defaultSeed = Color(0xFF3B82F6);
+
+ThemeData _theme(Brightness b, Color seed) => ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: b),
       fontFamily: 'Hind',
       useMaterial3: true,
     );
@@ -32,8 +38,8 @@ class EasyLessonApp extends StatelessWidget {
     return MaterialApp(
       title: 'Easy Lesson',
       debugShowCheckedModeBanner: false,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
+      theme: _theme(Brightness.light, store.seed ?? defaultSeed),
+      darkTheme: _theme(Brightness.dark, store.seed ?? defaultSeed),
       themeMode: store.themeMode,
       locale: Locale(appEnglish ? 'en' : 'it'),
       supportedLocales: const [Locale('it'), Locale('en')],
@@ -140,14 +146,51 @@ class WelcomePage extends StatelessWidget {
   }
 }
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  int _taps = 0;
+
+  /// Come su Android: 20 tocchi sulla versione sbloccano le opzioni sviluppatore.
+  void _tapVersion(AppStore store) {
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    if (store.dev) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('Le opzioni sviluppatore sono già attive', 'Developer options are already on'))));
+      return;
+    }
+    _taps++;
+    final left = 20 - _taps;
+    if (left <= 0) {
+      store.unlockDev();
+      messenger.showSnackBar(SnackBar(content: Text(tr('Ora sei uno sviluppatore!', 'You are now a developer!'))));
+    } else if (left <= 5) {
+      messenger.showSnackBar(SnackBar(
+        duration: const Duration(milliseconds: 800),
+        content: Text(tr('Ancora $left ${left == 1 ? 'tocco' : 'tocchi'}', '$left more ${left == 1 ? 'tap' : 'taps'}')),
+      ));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(tr('Impostazioni', 'Settings'))),
+      bottomNavigationBar: SafeArea(
+        child: InkWell(
+          onTap: () => _tapVersion(store),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text('Easy Lesson $appVersion',
+                textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          ),
+        ),
+      ),
       body: ListView(
         children: [
           ListTile(
@@ -198,6 +241,17 @@ class SettingsPage extends StatelessWidget {
               onSelectionChanged: (s) => store.setEnglish(s.first),
             ),
           ),
+          if (store.dev) ...[
+            const SizedBox(height: 16),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.developer_mode_rounded),
+              title: Text(tr('Opzioni sviluppatore', 'Developer options')),
+              subtitle: Text(tr('Crea un tema', 'Create a theme')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ThemeEditorPage())),
+            ),
+          ],
         ],
       ),
     );
