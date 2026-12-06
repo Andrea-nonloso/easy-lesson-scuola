@@ -11,8 +11,17 @@ Color subjectColor(String key, Brightness b) {
   for (final c in key.toUpperCase().codeUnits) {
     h = (h * 31 + c) & 0x7fffffff;
   }
-  return HSLColor.fromAHSL(1, hues[h % hues.length], 0.62, b == Brightness.dark ? 0.62 : 0.46).toColor();
+  // Saturazione bassa: le materie si distinguono senza fare l'arcobaleno.
+  return HSLColor.fromAHSL(1, hues[h % hues.length], 0.42, b == Brightness.dark ? 0.62 : 0.46).toColor();
 }
+
+/// "07:50" → "7:50", per le frasi ("Entri alle 7:50"). In colonna resta con lo zero.
+String clock(String t) => t.startsWith('0') ? t.substring(1) : t;
+
+/// "1ª", "2ª"… come sul foglio dell'orario.
+String ordinal(int index) => '${index + 1}ª';
+
+const tabular = [FontFeature.tabularFigures()];
 
 String shortDate(DateTime t) => '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
 

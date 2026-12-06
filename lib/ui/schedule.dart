@@ -97,14 +97,29 @@ class _ScheduleViewState extends State<ScheduleView> {
               child: Text(tr('Nessuna lezione', 'No lessons'), textAlign: TextAlign.center),
             )
           else
-            for (final l in week.days[day].lessons)
-              if (!l.isEmpty)
-                LessonTile(
-                  lesson: l,
-                  slot: l.index < slots.length ? slots[l.index] : null,
-                  prof: ref.prof,
-                  current: now != null && now.day == day && now.current == l.index,
+            // Un foglio solo, come l'orario appeso alla porta: le ore separate da una linea sottile.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (final (i, l) in [
+                      for (final l in week.days[day].lessons)
+                        if (!l.isEmpty) l
+                    ].indexed) ...[
+                      if (i > 0) const Divider(indent: 16, endIndent: 16),
+                      LessonTile(
+                        lesson: l,
+                        slot: l.index < slots.length ? slots[l.index] : null,
+                        prof: ref.prof,
+                        current: now != null && now.day == day && now.current == l.index,
+                      ),
+                    ],
+                  ],
                 ),
+              ),
+            ),
         ],
       ),
     );
@@ -126,48 +141,46 @@ class LessonTile extends StatelessWidget {
     final time = Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(slot?.startText ?? '${lesson.index + 1}ª', style: theme.textTheme.titleSmall),
-        Text(slot?.endText ?? '', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+        Text(ordinal(lesson.index), style: theme.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+        if (slot != null) ...[
+          Text(slot!.startText, style: theme.textTheme.titleSmall?.copyWith(fontFeatures: tabular)),
+          Text(slot!.endText, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontFeatures: tabular)),
+        ],
       ],
     );
     final p = lessonParts(lesson, prof: prof);
     final color = subjectColor(p.subject ?? p.who, theme.brightness);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-      child: Card(
-        margin: EdgeInsets.zero,
-        elevation: 0,
-        color: current ? scheme.primaryContainer : scheme.surfaceContainerHigh,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 12, 10),
-          child: Row(
-            children: [
-              SizedBox(width: 52, child: time),
-              Container(
-                width: 4,
-                height: 40,
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+    return ColoredBox(
+      color: current ? scheme.primaryContainer : Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 16, 12),
+        child: Row(
+          children: [
+            SizedBox(width: 52, child: time),
+            Container(
+              width: 4,
+              height: 44,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.who, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  if (p.subject != null) Text(p.subject!, style: theme.textTheme.bodyMedium),
+                  if (lesson.lab.isNotEmpty || lesson.sostegno.isNotEmpty)
+                    Text(
+                      [
+                        if (lesson.lab.isNotEmpty) lesson.lab,
+                        if (lesson.sostegno.isNotEmpty) '${tr('Sostegno', 'Support')}: ${lesson.sostegno.join(', ')}',
+                      ].join(' · '),
+                      style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                ],
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(p.who, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                    if (p.subject != null) Text(p.subject!, style: theme.textTheme.bodyMedium),
-                    if (lesson.lab.isNotEmpty || lesson.sostegno.isNotEmpty)
-                      Text(
-                        [
-                          if (lesson.lab.isNotEmpty) lesson.lab,
-                          if (lesson.sostegno.isNotEmpty) '${tr('Sostegno', 'Support')}: ${lesson.sostegno.join(', ')}',
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

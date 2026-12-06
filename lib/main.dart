@@ -19,9 +19,9 @@ Future<void> main() async {
 }
 
 /// Da tenere uguale a `version` in pubspec.yaml.
-const appVersion = '2.0.2';
+const appVersion = '2.0.3';
 
-const defaultSeed = Color(0xFF3B82F6);
+const defaultSeed = Color(0xFF2E5AAC); // blu inchiostro
 
 /// Dove arrivano le segnalazioni ("Segnala un problema").
 const supportEmail = 'andrea.bonanno@isrosselliaprilia.edu.it';
@@ -29,11 +29,34 @@ const supportEmail = 'andrea.bonanno@isrosselliaprilia.edu.it';
 /// La versione web, messa in fondo all'orario condiviso.
 const webUrl = 'https://andrea-nonloso.github.io/easy-lesson-scuola/';
 
-ThemeData _theme(Brightness b, Color seed) => ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: b),
-      fontFamily: 'Hind',
-      useMaterial3: true,
-    );
+/// Superfici neutre e calde, come il foglio dell'orario appeso alla porta: il colore lo porta solo l'accento.
+ThemeData _theme(Brightness b, Color seed) {
+  final dark = b == Brightness.dark;
+  final text = dark ? const Color(0xFFEFE9DE) : const Color(0xFF1F1B16);
+  final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: b).copyWith(
+    surface: dark ? const Color(0xFF161513) : const Color(0xFFF7F4EE),
+    surfaceContainerLowest: dark ? const Color(0xFF12110F) : const Color(0xFFFDFBF7),
+    surfaceContainerLow: dark ? const Color(0xFF1A1816) : const Color(0xFFFBF8F3),
+    surfaceContainer: dark ? const Color(0xFF1C1A18) : const Color(0xFFFDFBF7),
+    surfaceContainerHigh: dark ? const Color(0xFF1C1A18) : const Color(0xFFFDFBF7),
+    surfaceContainerHighest: dark ? const Color(0xFF262421) : const Color(0xFFEFE9DF),
+    onSurface: text,
+    onSurfaceVariant: dark ? const Color(0xFFAAA398) : const Color(0xFF5E554A),
+    outline: dark ? const Color(0xFF8A847A) : const Color(0xFF7B7266),
+    outlineVariant: text.withValues(alpha: 0.10),
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    fontFamily: 'Hind',
+    useMaterial3: true,
+    cardTheme: CardThemeData(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: scheme.outlineVariant)),
+    ),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
+  );
+}
 
 class EasyLessonApp extends StatelessWidget {
   const EasyLessonApp({super.key});

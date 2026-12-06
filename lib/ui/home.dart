@@ -73,7 +73,7 @@ class HomePage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
           children: [
             Text(longDate(DateTime.now()), style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
-            Text('Easy Lesson', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text('Easy Lesson', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
             if (mine != null) Text(mine.displayName, style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary)),
             const SizedBox(height: 16),
             if (mine != null && saved != null && store.errors[mine.key] != null) ...[
@@ -93,18 +93,16 @@ class HomePage extends StatelessWidget {
                 onPressed: () => _find(context),
                 icon: const Icon(Icons.search_rounded, size: 28),
                 label: Text(tr('Trova orario', 'Find timetable'), style: const TextStyle(fontSize: 20)),
-                style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                // Grande (lo vuole Daniele) ma neutro: il colore resta alla card in alto.
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  foregroundColor: scheme.onSurface,
+                  side: BorderSide(color: scheme.outlineVariant),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                tr('Di una classe o di un docente', 'Of a class or a teacher'),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             if (mine != null)
               const DayCard()
             else
@@ -251,38 +249,62 @@ class _NowCardState extends State<NowCard> {
     }
 
     final cur = now.current;
-    final title = cur == null ? (now.next == null ? '' : tr('Tra ${now.minutesLeft} min', 'In ${now.minutesLeft} min')) : who(cur);
+    final on = scheme.onPrimaryContainer;
+    final big = theme.textTheme.headlineMedium?.copyWith(color: on, fontWeight: FontWeight.w600, fontFeatures: tabular);
+    return _MomentCard(
+      label: cur == null ? tr('Prossima lezione', 'Next lesson') : tr('Adesso · ${ordinal(cur)} ora', 'Now · lesson ${cur + 1}'),
+      children: [
+        if (cur != null) ...[
+          Text(who(cur), style: theme.textTheme.titleLarge?.copyWith(color: on, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(value: now.progress, minHeight: 8),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            tr('Finisce alle ${clock(slots[cur].endText)} · mancano ${now.minutesLeft} min',
+                'Ends at ${clock(slots[cur].endText)} · ${now.minutesLeft} min left'),
+            style: theme.textTheme.bodyMedium?.copyWith(color: on, fontFeatures: tabular),
+          ),
+          if (now.next != null) ...[
+            const Divider(height: 24),
+            Text('${tr('Dopo', 'Next')}: ${who(now.next!)}', style: theme.textTheme.bodyMedium?.copyWith(color: on)),
+          ],
+        ] else if (now.next != null) ...[
+          Text(clock(slots[now.next!].startText), style: big),
+          const SizedBox(height: 4),
+          Text(who(now.next!), style: theme.textTheme.titleMedium?.copyWith(color: on, fontWeight: FontWeight.w600)),
+          Text(tr('Tra ${now.minutesLeft} min', 'In ${now.minutesLeft} min'),
+              style: theme.textTheme.bodyMedium?.copyWith(color: on, fontFeatures: tabular)),
+        ],
+      ],
+    );
+  }
+}
+
+/// La card in cima alla Home: l'unico punto colorato della schermata.
+class _MomentCard extends StatelessWidget {
+  const _MomentCard({required this.label, required this.children});
+
+  final String label;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Card(
-      elevation: 0,
       color: scheme.primaryContainer,
-      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(cur == null ? tr('Prossima lezione', 'Next lesson') : tr('Adesso', 'Now'),
-                style: theme.textTheme.labelLarge?.copyWith(color: scheme.onPrimaryContainer)),
+            Text(label, style: theme.textTheme.labelLarge?.copyWith(color: scheme.onPrimaryContainer)),
             const SizedBox(height: 4),
-            Text(cur == null && now.next != null ? who(now.next!) : title,
-                style: theme.textTheme.titleLarge?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700)),
-            if (cur != null) ...[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(value: now.progress, minHeight: 8),
-              ),
-              const SizedBox(height: 4),
-              Text(tr('Finisce alle ${slots[cur].endText}', 'Ends at ${slots[cur].endText}'),
-                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onPrimaryContainer)),
-            ] else if (now.next != null)
-              Text(tr('Alle ${slots[now.next!].startText}', 'At ${slots[now.next!].startText}'),
-                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onPrimaryContainer)),
-            if (cur != null && now.next != null) ...[
-              const Divider(height: 20),
-              Text('${tr('Dopo', 'Next')}: ${who(now.next!)}',
-                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onPrimaryContainer)),
-            ],
+            ...children,
           ],
         ),
       ),
@@ -290,42 +312,28 @@ class _NowCardState extends State<NowCard> {
   }
 }
 
-/// Fuori dalle lezioni: "Domani entri alle 8:40", prima ora, uscita.
+/// Fuori dalle lezioni: quando si entra la prossima volta, con l'ora grande come sul foglio dell'orario.
 Widget _nextDay(BuildContext context, WeekSchedule week, ScheduleRef ref) {
   final store = StoreScope.of(context);
   final slots = store.slots;
   final next = nextSchoolDay(week, slots, DateTime.now());
   if (next == null) return const SizedBox.shrink();
-  final day = week.days[next.day];
-  final r = dayRange(day, slots)!;
+  final r = dayRange(week.days[next.day], slots)!;
   final theme = Theme.of(context);
-  final scheme = theme.colorScheme;
-  final p = lessonParts(day.lessons[r.first], prof: ref.prof);
-  final when = next.ahead == 1 ? tr('Domani', 'Tomorrow') : dayNames[next.day];
-  final style = theme.textTheme.bodyMedium?.copyWith(color: scheme.onSecondaryContainer);
-  return Card(
-    elevation: 0,
-    color: scheme.secondaryContainer,
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(next.ahead == 0 ? tr('Oggi', 'Today') : when,
-              style: theme.textTheme.labelLarge?.copyWith(color: scheme.onSecondaryContainer)),
-          const SizedBox(height: 4),
-          Text(tr('Entri alle ${slots[r.first].startText}', 'You start at ${slots[r.first].startText}'),
-              style: theme.textTheme.titleLarge?.copyWith(color: scheme.onSecondaryContainer, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text('${tr('Prima ora', 'First lesson')}: ${p.subject == null ? p.who : '${p.who} · ${p.subject}'}', style: style),
-          Text(
-              tr('Esci alle ${slots[r.last].endText} · ${r.count} ${r.count == 1 ? 'ora' : 'ore'}',
-                  'You finish at ${slots[r.last].endText} · ${r.count} ${r.count == 1 ? 'lesson' : 'lessons'}'),
-              style: style),
-        ],
+  final on = theme.colorScheme.onPrimaryContainer;
+  final when = next.ahead == 0 ? tr('Oggi', 'Today') : (next.ahead == 1 ? tr('Domani', 'Tomorrow') : dayNames[next.day]);
+  return _MomentCard(
+    label: tr('$when entri alle', '$when you start at'),
+    children: [
+      Text(clock(slots[r.first].startText),
+          style: theme.textTheme.headlineMedium?.copyWith(color: on, fontWeight: FontWeight.w600, fontFeatures: tabular)),
+      const SizedBox(height: 4),
+      Text(
+        tr('Esci alle ${clock(slots[r.last].endText)} · ${r.count} ${r.count == 1 ? 'ora' : 'ore'}',
+            'You finish at ${clock(slots[r.last].endText)} · ${r.count} ${r.count == 1 ? 'lesson' : 'lessons'}'),
+        style: theme.textTheme.bodyMedium?.copyWith(color: on, fontFeatures: tabular),
       ),
-    ),
+    ],
   );
 }
 
@@ -355,20 +363,25 @@ class DayCard extends StatelessWidget {
             ? tr('Domani', 'Tomorrow')
             : dayNames[next.day];
     return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      color: scheme.surfaceContainerHigh,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-            Text(
-              tr('${slots[r.first].startText} – ${slots[r.last].endText} · ${r.count} ${r.count == 1 ? 'ora' : 'ore'}',
-                  '${slots[r.first].startText} – ${slots[r.last].endText} · ${r.count} ${r.count == 1 ? 'lesson' : 'lessons'}'),
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
             ),
+            // Il riepilogo solo per oggi: per gli altri giorni lo dice già la card in alto.
+            if (today)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  tr('${slots[r.first].startText} – ${slots[r.last].endText} · ${r.count} ${r.count == 1 ? 'ora' : 'ore'}',
+                      '${slots[r.first].startText} – ${slots[r.last].endText} · ${r.count} ${r.count == 1 ? 'lesson' : 'lessons'}'),
+                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontFeatures: tabular),
+                ),
+              ),
             const SizedBox(height: 8),
             for (var i = r.first; i <= r.last; i++)
               if (!day.lessons[i].isEmpty)
@@ -388,16 +401,19 @@ class DayCard extends StatelessWidget {
     final faded = past ? scheme.onSurfaceVariant.withValues(alpha: 0.6) : null;
     final p = lessonParts(l, prof: prof);
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: current ? BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(10)) : null,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: current ? BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(8)) : null,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
+            width: 28,
+            child:
+                Text(ordinal(l.index), style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant, fontFeatures: tabular)),
+          ),
+          SizedBox(
             width: 48,
-            child: Text(slot.startText,
-                style: theme.textTheme.bodyMedium?.copyWith(color: faded, fontFeatures: const [FontFeature.tabularFigures()])),
+            child: Text(slot.startText, style: theme.textTheme.bodyMedium?.copyWith(color: faded, fontFeatures: tabular)),
           ),
           Container(
             width: 4,

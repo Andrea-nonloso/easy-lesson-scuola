@@ -3,7 +3,7 @@ description: Easy Lesson - l'orario delle lezioni dell'IIS Rosselli.
 publish_to: 'none'
 
 # L'app sul Play Store (Java) è alla 1.1.8 (106): questa la sostituisce.
-version: 2.0.2+109
+version: 2.0.3+110
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
