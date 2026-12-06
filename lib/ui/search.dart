@@ -5,18 +5,16 @@ import '../models.dart';
 import '../store.dart';
 import 'common.dart';
 
-/// Casella di ricerca a pillola con sotto l'interruttore Classe/Docente.
-/// I risultati compaiono sotto solo mentre si scrive; [onPick] riceve quello scelto.
+/// Casella di ricerca a pillola, tipo Google Maps: classi e docenti nella stessa lista,
+/// distinti dall'icona (per i docenti quella della materia). I risultati compaiono solo mentre si scrive.
 /// Sta sia nella Home (subito, senza aprire un'altra pagina) sia in [PickPage].
 class ScheduleSearch extends StatefulWidget {
   const ScheduleSearch({
     super.key,
     required this.onPick,
     this.onActiveChanged,
-    this.startWithTeachers = false,
     this.autofocus = false,
     this.centered = false,
-    this.compact = false,
   });
 
   final ValueChanged<ScheduleRef> onPick;
@@ -24,9 +22,6 @@ class ScheduleSearch extends StatefulWidget {
   /// true quando si sta cercando (casella toccata o con del testo): la Home spegne il resto.
   final ValueChanged<bool>? onActiveChanged;
 
-  /// Home: l'interruttore Classe/Docente compare solo mentre si cerca.
-  final bool compact;
-  final bool startWithTeachers;
   final bool autofocus;
 
   /// Finché non si scrive, lascia spazio sopra: la casella sta a metà schermo, facile col pollice.
@@ -39,7 +34,6 @@ class ScheduleSearch extends StatefulWidget {
 class ScheduleSearchState extends State<ScheduleSearch> {
   final _q = TextEditingController();
   final _focus = FocusNode();
-  late bool _prof = widget.startWithTeachers;
   bool _wasActive = false;
 
   bool get _active => _focus.hasFocus || _q.text.isNotEmpty;
@@ -85,8 +79,7 @@ class ScheduleSearchState extends State<ScheduleSearch> {
     final q = normalizeSearch(_q.text);
     // Finché non si scrive niente sotto, neanche l'errore di rete: in Home coprirebbe la giornata salvata.
     if (q.isEmpty) return const SizedBox.shrink();
-    final all = _prof ? store.docenti : store.classi;
-    if (all.isEmpty) {
+    if (store.classi.isEmpty && store.docenti.isEmpty) {
       if (store.listsLoading) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
       return EmptyState(
         icon: Icons.cloud_off_rounded,
@@ -95,21 +88,21 @@ class ScheduleSearchState extends State<ScheduleSearch> {
         onAction: store.loadLists,
       );
     }
-    final found = [
-      for (final n in all)
-        if (normalizeSearch(n).contains(q) || normalizeSearch(_prof ? teacherLabel(n) : n).contains(q)) n,
-    ];
+    final found = searchRefs(store.classi, store.docenti, q);
     if (found.isEmpty) {
       return Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(tr('Nessun risultato', 'No results'))));
     }
+    final b = Theme.of(context).brightness;
     return Column(
       children: [
-        for (final n in found.take(30))
+        for (final r in found.take(30))
           ListTile(
-            leading: Icon(_prof ? Icons.person_outline_rounded : Icons.groups_outlined),
-            title: Text(ScheduleRef(n, prof: _prof).displayName),
-            subtitle: _prof && teacherSubject(n) != null ? Text(teacherSubject(n)!) : null,
-            onTap: () => _pick(ScheduleRef(n, prof: _prof)),
+            leading: r.prof
+                ? Icon(subjectIcon(teacherSubject(r.name)), color: subjectColor(teacherSubject(r.name) ?? r.name, b))
+                : const Icon(Icons.groups_outlined),
+            title: Text(r.displayName),
+            subtitle: Text(r.kindLabel),
+            onTap: () => _pick(r),
           ),
       ],
     );
@@ -120,7 +113,7 @@ class ScheduleSearchState extends State<ScheduleSearch> {
     final store = StoreScope.of(context);
     final theme = Theme.of(context);
     final q = _q.text.trim();
-    // Pillola e risultati contano come "dentro" la casella: toccarli non chiude la ricerca.
+    // I risultati contano come "dentro" la casella: toccarli non chiude la ricerca.
     // Toccando fuori (anche col dito) la tastiera scende; se la casella è vuota torna la Home.
     return TapRegion(
       groupId: this,
@@ -141,7 +134,7 @@ class ScheduleSearchState extends State<ScheduleSearch> {
             textInputAction: TextInputAction.search,
             style: theme.textTheme.titleLarge,
             decoration: InputDecoration(
-              hintText: _prof ? tr('Cognome del docente', 'Teacher\'s surname') : tr('Classe, es. 3C', 'Class, e.g. 3C'),
+              hintText: tr('Classe o docente', 'Class or teacher'),
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: q.isEmpty
                   ? null
@@ -158,27 +151,6 @@ class ScheduleSearchState extends State<ScheduleSearch> {
             ),
             onChanged: (_) => _changed(),
           ),
-          // La pillola Classe | Docente sotto la casella; in Home solo mentre si cerca.
-          AnimatedSize(
-            duration: const Duration(milliseconds: 180),
-            child: !widget.compact || _active
-                ? Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    // La pillola non prende il focus: la casella resta attiva e la tastiera su.
-                    child: ExcludeFocus(
-                      child: SegmentedButton<bool>(
-                        segments: [
-                          ButtonSegment(value: false, icon: const Icon(Icons.groups_outlined), label: Text(tr('Classe', 'Class'))),
-                          ButtonSegment(value: true, icon: const Icon(Icons.person_outline_rounded), label: Text(tr('Docente', 'Teacher'))),
-                        ],
-                        selected: {_prof},
-                        showSelectedIcon: false,
-                        onSelectionChanged: (s) => setState(() => _prof = s.first),
-                      ),
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
           if (q.isNotEmpty) const SizedBox(height: 8),
           _results(store),
         ],
@@ -189,10 +161,9 @@ class ScheduleSearchState extends State<ScheduleSearch> {
 
 /// Pagina di ricerca (scegli il tuo orario, confronta): la casella al centro. Restituisce quello scelto con Navigator.pop.
 class PickPage extends StatelessWidget {
-  const PickPage({super.key, required this.title, this.startWithTeachers = false});
+  const PickPage({super.key, required this.title});
 
   final String title;
-  final bool startWithTeachers;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -203,7 +174,6 @@ class PickPage extends StatelessWidget {
             ScheduleSearch(
               centered: true,
               autofocus: true,
-              startWithTeachers: startWithTeachers,
               onPick: (ref) => Navigator.pop(context, ref),
             ),
           ],
@@ -213,5 +183,27 @@ class PickPage extends StatelessWidget {
 
 Future<ScheduleRef?> pickRef(BuildContext context, String title) => Navigator.push<ScheduleRef>(
       context,
-      MaterialPageRoute(builder: (_) => PickPage(title: title, startWithTeachers: StoreScope.read(context).mine?.prof ?? false)),
+      MaterialPageRoute(builder: (_) => PickPage(title: title)),
     );
+
+/// Classi e docenti che contengono [q] (già normalizzata): prima quelli con una parola che inizia così
+/// ("cat" → "1A CAT", "Cati Luigi"), poi gli altri.
+List<ScheduleRef> searchRefs(List<String> classi, List<String> docenti, String q) {
+  final starts = <ScheduleRef>[], contains = <ScheduleRef>[];
+  void add(ScheduleRef r, String label) {
+    final words = [label, ...label.split(' ')].map(normalizeSearch);
+    if (words.any((w) => w.startsWith(q))) {
+      starts.add(r);
+    } else if (normalizeSearch(r.name).contains(q) || normalizeSearch(label).contains(q)) {
+      contains.add(r);
+    }
+  }
+
+  for (final n in classi) {
+    add(ScheduleRef(n, prof: false), n);
+  }
+  for (final n in docenti) {
+    add(ScheduleRef(n, prof: true), teacherLabel(n));
+  }
+  return [...starts, ...contains];
+}

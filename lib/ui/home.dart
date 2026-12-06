@@ -86,8 +86,6 @@ class _HomePageState extends State<HomePage> {
               // La ricerca è la prima cosa: si scrive subito, senza aprire un'altra pagina (lo chiede Daniele).
               ScheduleSearch(
                 key: _search,
-                compact: true,
-                startWithTeachers: mine?.prof ?? false,
                 onActiveChanged: (a) => setState(() => _searching = a),
                 onPick: (ref) => openSchedule(context, ref),
               ),
@@ -429,13 +427,12 @@ class DayCard extends StatelessWidget {
             width: 48,
             child: Text(slot.startText, style: theme.textTheme.bodyMedium?.copyWith(color: faded, fontFeatures: tabular)),
           ),
-          Container(
-            width: 4,
-            height: 20,
-            margin: const EdgeInsets.only(right: 10, top: 1),
-            decoration: BoxDecoration(
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Icon(
+              subjectIcon(p.subject),
+              size: 18,
               color: subjectColor(p.subject ?? p.who, theme.brightness).withValues(alpha: past ? 0.4 : 1),
-              borderRadius: BorderRadius.circular(2),
             ),
           ),
           Expanded(

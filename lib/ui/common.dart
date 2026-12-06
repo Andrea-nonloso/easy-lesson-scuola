@@ -119,3 +119,35 @@ class EmptyState extends StatelessWidget {
   if (l.details.isEmpty) return (who: l.title, subject: null);
   return (who: l.details.first, subject: l.title);
 }
+
+/// Icona della materia, come nella vecchia app (il pallone per Scienze motorie…); null o sconosciuta → persona.
+IconData subjectIcon(String? subject) {
+  final s = (subject ?? '').toLowerCase();
+  const byWord = <String, IconData>{
+    'motorie': Icons.sports_basketball_rounded,
+    'informatica': Icons.computer_rounded,
+    'matematica': Icons.calculate_rounded,
+    'chimica': Icons.science_rounded,
+    'fisica': Icons.bolt_rounded,
+    'elettr': Icons.electrical_services_rounded,
+    'meccanica': Icons.precision_manufacturing_rounded,
+    'moda': Icons.checkroom_rounded,
+    'arte': Icons.palette_rounded,
+    'costruzioni': Icons.architecture_rounded,
+    'italiano': Icons.menu_book_rounded,
+    'inglese': Icons.translate_rounded,
+    'francese': Icons.translate_rounded,
+    'spagnolo': Icons.translate_rounded,
+    'geografia': Icons.public_rounded,
+    'diritto': Icons.gavel_rounded,
+    'economia': Icons.account_balance_rounded,
+    'agraria': Icons.agriculture_rounded,
+    'sanitarie': Icons.health_and_safety_rounded,
+    'naturali': Icons.eco_rounded,
+    'religione': Icons.church_rounded,
+  };
+  for (final e in byWord.entries) {
+    if (s.contains(e.key)) return e.value;
+  }
+  return Icons.person_outline_rounded;
+}

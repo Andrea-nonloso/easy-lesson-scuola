@@ -157,11 +157,13 @@ class LessonTile extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(width: 52, child: time),
+            // Icona della materia nel suo colore, come nella vecchia app (il pallone per la palestra…).
             Container(
-              width: 4,
-              height: 44,
+              width: 40,
+              height: 40,
               margin: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+              child: Icon(subjectIcon(p.subject), size: 22, color: color),
             ),
             Expanded(
               child: Column(
