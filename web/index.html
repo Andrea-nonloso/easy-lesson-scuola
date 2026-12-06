@@ -21,9 +21,12 @@
   <meta name="description" content="Easy Lesson - l'orario delle lezioni">
 
   <!-- iOS meta tags & icons -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="easylesson">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Easy Lesson">
+  <meta name="theme-color" content="#16A34A">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -31,8 +34,45 @@
 
   <title>Easy Lesson</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #16A34A; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; background: #16A34A; color: #fff; font: 600 22px system-ui, -apple-system, sans-serif; z-index: 10; }
+    #splash img { width: 120px; height: 120px; border-radius: 28px; }
+    #ios-hint { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20;
+      display: none; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: #1F1B16; color: #EFE9DE;
+      font: 15px/1.35 system-ui, -apple-system, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+    #ios-hint button { margin-left: auto; border: 0; background: none; color: inherit; font-size: 22px; padding: 4px 8px; }
+  </style>
 </head>
 <body>
+  <!-- Schermata d'avvio: resta finché Flutter non disegna il primo fotogramma. -->
+  <div id="splash"><img src="icons/Icon-192.png" alt=""><div>Easy Lesson</div></div>
+  <!-- Su iPhone Safari non propone di installare: spieghiamo come si fa (una volta sola). -->
+  <div id="ios-hint" role="note">
+    <span>Per averla come app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span>
+    <button type="button" aria-label="Chiudi">×</button>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (s) s.remove();
+      document.body.style.background = '';
+    });
+    (function () {
+      var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+      var seen = false;
+      try { seen = localStorage.getItem('el-ios-hint') === '1'; } catch (e) {}
+      if (!ios || installed || seen) return;
+      var h = document.getElementById('ios-hint');
+      h.style.display = 'flex';
+      h.querySelector('button').onclick = function () {
+        h.remove();
+        try { localStorage.setItem('el-ios-hint', '1'); } catch (e) {}
+      };
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

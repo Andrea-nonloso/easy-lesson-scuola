@@ -47,15 +47,17 @@ const _monthsEn = [
 /// "Giovedì 3 dicembre" / "Thursday 3 December".
 String longDate(DateTime t) => '${dayNames[t.weekday - 1]} ${t.day} ${(appEnglish ? _monthsEn : _monthsIt)[t.month - 1]}';
 
-/// Home: la data, "Adesso" (o quando si entra la prossima volta), "Trova orario" grande, poi la giornata.
-class HomePage extends StatelessWidget {
+/// Home: la data, la casella di ricerca, "Adesso" (o quando si entra la prossima volta), poi la giornata.
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
-  Future<void> _find(BuildContext context) async {
-    final ref = await pickRef(context, tr('Trova orario', 'Find timetable'));
-    if (ref == null || !context.mounted) return;
-    openSchedule(context, ref);
-  }
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _search = GlobalKey<ScheduleSearchState>();
+  bool _searching = false;
 
   @override
   Widget build(BuildContext context) {
@@ -64,63 +66,75 @@ class HomePage extends StatelessWidget {
     final scheme = theme.colorScheme;
     final mine = store.mine;
     final saved = mine == null ? null : store.saved(mine);
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: () async {
-          if (mine != null) await store.fetch(mine);
-        },
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-          children: [
-            Text(longDate(DateTime.now()), style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
-            Text('Easy Lesson', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
-            if (mine != null) Text(mine.displayName, style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary)),
-            const SizedBox(height: 16),
-            if (mine != null && saved != null && store.errors[mine.key] != null) ...[
-              ScheduleStatus(saved: saved, error: store.errors[mine.key], onRetry: () => store.fetch(mine)),
-              const SizedBox(height: 12),
-            ],
-            if (mine != null && saved == null && store.loading(mine)) ...[
-              const LinearProgressIndicator(),
-              const SizedBox(height: 12),
-            ],
-            if (mine != null) const NowCard(),
-            if (store.changes.isNotEmpty) ...[const SizedBox(height: 12), const ChangesCard()],
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 72,
-              child: FilledButton.icon(
-                onPressed: () => _find(context),
-                icon: const Icon(Icons.search_rounded, size: 28),
-                label: Text(tr('Trova orario', 'Find timetable'), style: const TextStyle(fontSize: 20)),
-                // Grande (lo vuole Daniele) ma neutro: il colore resta alla card in alto.
-                style: FilledButton.styleFrom(
-                  backgroundColor: scheme.surfaceContainerHighest,
-                  foregroundColor: scheme.onSurface,
-                  side: BorderSide(color: scheme.outlineVariant),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    return PopScope(
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _search.currentState?.close();
+      },
+      child: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            if (mine != null) await store.fetch(mine);
+          },
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+            children: [
+              Text(longDate(DateTime.now()), style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
+              Text('Easy Lesson', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
+              if (mine != null) Text(mine.displayName, style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary)),
+              const SizedBox(height: 16),
+              // La ricerca è la prima cosa: si scrive subito, senza aprire un'altra pagina (lo chiede Daniele).
+              ScheduleSearch(
+                key: _search,
+                compact: true,
+                startWithTeachers: mine?.prof ?? false,
+                onActiveChanged: (a) => setState(() => _searching = a),
+                onPick: (ref) => openSchedule(context, ref),
+              ),
+              const SizedBox(height: 16),
+              // Mentre si cerca il resto della Home si spegne: resta lo sfondo, e sotto ci sono solo i risultati.
+              IgnorePointer(
+                ignoring: _searching,
+                child: AnimatedOpacity(
+                  opacity: _searching ? 0 : 1,
+                  duration: const Duration(milliseconds: 180),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (mine != null && saved != null && store.errors[mine.key] != null) ...[
+                        ScheduleStatus(saved: saved, error: store.errors[mine.key], onRetry: () => store.fetch(mine)),
+                        const SizedBox(height: 12),
+                      ],
+                      if (mine != null && saved == null && store.loading(mine)) ...[
+                        const LinearProgressIndicator(),
+                        const SizedBox(height: 12),
+                      ],
+                      if (mine != null) const NowCard(),
+                      if (store.changes.isNotEmpty) ...[const SizedBox(height: 12), const ChangesCard()],
+                      const SizedBox(height: 24),
+                      if (mine != null)
+                        const DayCard()
+                      else
+                        Card(
+                          elevation: 0,
+                          margin: EdgeInsets.zero,
+                          color: scheme.surfaceContainerHigh,
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                            leading: const Icon(Icons.today_rounded),
+                            title: Text(tr('La tua giornata, qui', 'Your day, right here')),
+                            subtitle: Text(tr('Scegli la tua classe o il tuo nome: vedrai cosa c\'è adesso e le ore di oggi.',
+                                'Pick your class or your name to see what\'s on now and today\'s lessons.')),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => chooseMine(context),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
-            if (mine != null)
-              const DayCard()
-            else
-              Card(
-                elevation: 0,
-                margin: EdgeInsets.zero,
-                color: scheme.surfaceContainerHigh,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-                  leading: const Icon(Icons.today_rounded),
-                  title: Text(tr('La tua giornata, qui', 'Your day, right here')),
-                  subtitle: Text(tr('Scegli la tua classe o il tuo nome: vedrai cosa c\'è adesso e le ore di oggi.',
-                      'Pick your class or your name to see what\'s on now and today\'s lessons.')),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => chooseMine(context),
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

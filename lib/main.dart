@@ -19,7 +19,7 @@ Future<void> main() async {
 }
 
 /// Da tenere uguale a `version` in pubspec.yaml.
-const appVersion = '2.0.3';
+const appVersion = '2.0.4';
 
 const defaultSeed = Color(0xFF2E5AAC); // blu inchiostro
 
