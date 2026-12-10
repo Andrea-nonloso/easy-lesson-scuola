@@ -49,6 +49,9 @@
     @keyframes el-up { from { transform: translateY(83%); } }
     @keyframes el-fade { from { opacity: .15; } }
     @media (prefers-reduced-motion: reduce) { #splash .logo img { animation: none !important; } }
+    #login { position: fixed; left: 0; right: 0; bottom: 18vh; z-index: 11; display: none; flex-direction: column; align-items: center; gap: 12px;
+      padding: 0 24px; color: #EFE9DE; font: 15px/1.4 system-ui, -apple-system, sans-serif; text-align: center; }
+    #login button { border: 0; border-radius: 999px; padding: 12px 22px; background: #FFFFFF; color: #1F1F1F; font: 600 16px system-ui, -apple-system, sans-serif; }
     #ios-hint { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20;
       display: none; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: #1F1B16; color: #EFE9DE;
       font: 15px/1.35 system-ui, -apple-system, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
@@ -58,6 +61,11 @@
 <body>
   <!-- Schermata d'avvio: resta finché Flutter non disegna il primo fotogramma. -->
   <div id="splash"><div class="logo"><img src="icons/splash-logo.svg" alt=""><img src="icons/splash-title.svg" alt="Easy Lesson"></div></div>
+  <!-- Accesso con l'account della scuola: compare solo se l'accesso automatico non è partito o non è riuscito. -->
+  <div id="login" role="dialog" aria-label="Accesso">
+    <span id="login-msg"></span>
+    <button type="button">Accedi con Microsoft</button>
+  </div>
   <!-- Su iPhone Safari non propone di installare: spieghiamo come si fa (una volta sola). -->
   <div id="ios-hint" role="note">
     <span>Per averla come app: tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</span>
@@ -91,6 +99,6 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script src="auth.js"></script>
 </body>
 </html>

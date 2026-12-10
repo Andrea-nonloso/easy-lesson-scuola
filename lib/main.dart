@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'account.dart';
 import 'i18n.dart';
 import 'store.dart';
 import 'ui/common.dart';
@@ -13,7 +16,9 @@ import 'ui/search.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final store = AppStore(await SharedPreferences.getInstance());
+  final prefs = await SharedPreferences.getInstance();
+  final store = AppStore(prefs);
+  loadAccount(prefs);
   store.loadLists();
   if (store.mine != null) store.fetch(store.mine!);
   runApp(StoreScope(store: store, child: const EasyLessonApp()));
@@ -77,7 +82,7 @@ class EasyLessonApp extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const Shell(),
       builder: kIsWeb || defaultTargetPlatform == TargetPlatform.android
-          ? (context, child) => IntroSplash(child: child!)
+          ? (context, child) => IntroSplash(child: appLogin ? LoginGate(child: child!) : child!)
           : null,
     );
   }
@@ -132,7 +137,10 @@ class _IntroSplashState extends State<IntroSplash> with SingleTickerProviderStat
         AnimatedOpacity(
           opacity: _fading ? 0 : 1,
           duration: const Duration(milliseconds: 430),
-          onEnd: () => setState(() => _done = true),
+          onEnd: () {
+            setState(() => _done = true);
+            if (!_splashDone.isCompleted) _splashDone.complete();
+          },
           child: ColoredBox(
             color: const Color(0xFF1F1F1F),
             child: LayoutBuilder(
@@ -157,6 +165,125 @@ class _IntroSplashState extends State<IntroSplash> with SingleTickerProviderStat
       ],
     );
   }
+}
+
+final _splashDone = Completer<void>();
+
+/// Android: senza accesso con l'account della scuola si vede solo questa schermata (stessa grafica dello splash,
+/// così lo splash ci sfuma sopra senza stacco). Il login parte da solo appena finito lo splash, come sul sito.
+class LoginGate extends StatefulWidget {
+  const LoginGate({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<LoginGate> createState() => _LoginGateState();
+}
+
+class _LoginGateState extends State<LoginGate> {
+  String? _msg;
+  bool _busy = false, _tried = false, _inApp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (account.value == null) _splashDone.future.then((_) => _signIn());
+  }
+
+  Future<void> _signIn() async {
+    if (_busy || !mounted) return;
+    setState(() {
+      _busy = true;
+      _msg = null;
+    });
+    final msg = await signIn();
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _msg = msg;
+        _tried = true; // Chrome non è tornato all'app: si offre anche la pagina dentro l'app
+      });
+    }
+  }
+
+  void _inAppDone(String? msg) {
+    if (mounted) {
+      setState(() {
+        _inApp = false;
+        _msg = msg;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: account,
+        builder: (context, name, _) => name != null ? widget.child : (_inApp ? _inAppView() : _loginView()),
+      );
+
+  /// La pagina Microsoft dentro l'app, con la X per tornare indietro.
+  Widget _inAppView() => ColoredBox(
+        color: Colors.white,
+        child: SafeArea(
+          child: Column(children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                icon: const Icon(Icons.close_rounded, color: Colors.black87),
+                tooltip: tr('Chiudi', 'Close'),
+                onPressed: () => _inAppDone(null),
+              ),
+            ),
+            Expanded(child: inAppLogin(_inAppDone)),
+          ]),
+        ),
+      );
+
+  Widget _loginView() => ColoredBox(
+        color: const Color(0xFF1F1F1F),
+        child: LayoutBuilder(
+          builder: (context, c) => Stack(
+            children: [
+              Padding(
+                padding: EdgeInsets.only(bottom: c.maxHeight * 0.14),
+                child: Center(
+                  child: SizedBox(
+                    width: c.maxWidth * 0.7 < 260 ? c.maxWidth * 0.7 : 260,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Image.asset('assets/images/splash_logo.png', excludeFromSemantics: true),
+                      Image.asset('assets/images/splash_title.png', semanticLabel: 'Easy Lesson'),
+                    ]),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 24,
+                right: 24,
+                bottom: c.maxHeight * 0.18,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (_msg != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(_msg!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 15)),
+                    ),
+                  if (!_busy)
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1F1F1F)),
+                      onPressed: _signIn,
+                      child: Text(tr('Accedi con Microsoft', 'Sign in with Microsoft')),
+                    ),
+                  if (_tried && !_busy)
+                    TextButton(
+                      style: TextButton.styleFrom(foregroundColor: Colors.white),
+                      onPressed: () => setState(() => _inApp = true),
+                      child: Text(tr('Accedi dentro l\'app', 'Sign in inside the app')),
+                    ),
+                ]),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 /// Tre schede in basso: Home, Orario, Impostazioni.
@@ -322,6 +449,13 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 16),
           const Divider(),
+          if (account.value case final name?)
+            ListTile(
+              leading: const Icon(Icons.account_circle_outlined),
+              title: Text(tr('Account della scuola', 'School account')),
+              subtitle: Text(name),
+              trailing: TextButton(onPressed: signOut, child: Text(tr('Esci', 'Sign out'))),
+            ),
           ListTile(
             leading: const Icon(Icons.support_agent_rounded),
             title: Text(tr('Assistenza', 'Support')),
