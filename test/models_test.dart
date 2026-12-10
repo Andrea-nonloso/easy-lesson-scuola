@@ -46,7 +46,7 @@ void main() {
   });
 
   test('ricerca senza accenti e spazi', () {
-    expect(normalizeSearch("D'Alonzo Niccolò"), 'dalonzoniccolo');
+    expect(normalizeSearch("D'Angelo Niccolò"), 'dangeloniccolo');
     expect(normalizeSearch('3 A').contains(normalizeSearch('3a')), true);
   });
 
@@ -60,12 +60,12 @@ void main() {
   });
 
   test('testo del server "A041 Rossi con B016 Bianchi" diventa materia + docenti', () {
-    final l = Lesson(index: 0, text: 'A041 Fieramonti con B016 Russo', lab: '', sostegno: const []);
+    final l = Lesson(index: 0, text: 'A041 Rossi con B016 Bianchi', lab: '', sostegno: const []);
     expect(l.title, 'Informatica');
-    expect(l.details, ['Fieramonti · Russo']);
-    final irc = Lesson(index: 0, text: '_IRC Fiorella', lab: '', sostegno: const []);
+    expect(l.details, ['Rossi · Bianchi']);
+    final irc = Lesson(index: 0, text: '_IRC Verdi', lab: '', sostegno: const []);
     expect(irc.title, 'Religione');
-    expect(irc.details, ['Fiorella']);
+    expect(irc.details, ['Verdi']);
     // Testo libero (es. classe nell'orario di un docente): invariato
     expect(Lesson(index: 0, text: '3B BS', lab: '', sostegno: const []).title, '3B BS');
   });
