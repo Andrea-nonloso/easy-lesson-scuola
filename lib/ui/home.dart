@@ -55,9 +55,31 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final _search = GlobalKey<ScheduleSearchState>();
   bool _searching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Android tiene l'app viva in sottofondo anche per giorni: al ritorno si riscarica il mio orario
+  /// e si ridisegna (data e "Domani" possono essere cambiati dopo mezzanotte).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final store = StoreScope.read(context);
+    if (store.mine != null) store.fetch(store.mine!);
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
