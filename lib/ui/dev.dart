@@ -73,8 +73,8 @@ class _ThemeEditorPageState extends State<ThemeEditorPage> {
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
     final theme = Theme.of(context);
-    final light = ColorScheme.fromSeed(seedColor: _color);
-    final dark = ColorScheme.fromSeed(seedColor: _color, brightness: Brightness.dark);
+    final light = ColorScheme.fromSeed(seedColor: _color, dynamicSchemeVariant: DynamicSchemeVariant.fidelity);
+    final dark = ColorScheme.fromSeed(seedColor: _color, brightness: Brightness.dark, dynamicSchemeVariant: DynamicSchemeVariant.fidelity);
     final changed = _color.toARGB32() != (store.seed ?? defaultSeed).toARGB32();
 
     Widget dots(ColorScheme s) => Wrap(spacing: 6, children: [

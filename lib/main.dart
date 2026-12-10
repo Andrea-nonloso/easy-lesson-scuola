@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,7 +22,7 @@ Future<void> main() async {
 /// Da tenere uguale a `version` in pubspec.yaml.
 const appVersion = '2.0.5';
 
-const defaultSeed = Color(0xFF2E5AAC); // blu inchiostro
+const defaultSeed = Color(0xFF0B5A00); // il verde della barra dell'app originale (misurato dalla registrazione)
 
 /// Dove arrivano le segnalazioni ("Segnala un problema").
 const supportEmail = 'andrea.bonanno@isrosselliaprilia.edu.it';
@@ -29,11 +30,12 @@ const supportEmail = 'andrea.bonanno@isrosselliaprilia.edu.it';
 /// La versione web, messa in fondo all'orario condiviso.
 const webUrl = 'https://andrea-nonloso.github.io/easy-lesson-scuola/';
 
-/// Superfici neutre e calde, come il foglio dell'orario appeso alla porta: il colore lo porta solo l'accento.
+/// Superfici neutre e calde, come il foglio dell'orario appeso alla porta: il colore lo porta l'accento.
+/// `fidelity` tiene l'accento vivo come il colore scelto (il verde dell'originale), invece di spegnerlo.
 ThemeData _theme(Brightness b, Color seed) {
   final dark = b == Brightness.dark;
   final text = dark ? const Color(0xFFEFE9DE) : const Color(0xFF1F1B16);
-  final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: b).copyWith(
+  final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: b, dynamicSchemeVariant: DynamicSchemeVariant.fidelity).copyWith(
     surface: dark ? const Color(0xFF161513) : const Color(0xFFF7F4EE),
     surfaceContainerLowest: dark ? const Color(0xFF12110F) : const Color(0xFFFDFBF7),
     surfaceContainerLow: dark ? const Color(0xFF1A1816) : const Color(0xFFFBF8F3),
@@ -74,6 +76,85 @@ class EasyLessonApp extends StatelessWidget {
       supportedLocales: const [Locale('it'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const Shell(),
+      builder: kIsWeb || defaultTargetPlatform == TargetPlatform.android
+          ? (context, child) => IntroSplash(child: child!)
+          : null,
+    );
+  }
+}
+
+/// Lo splash dell'app originale, con i tempi misurati dalla sua registrazione: il logo scende e la scritta sale
+/// comparendo (320 ms), restano fermi, poi sfumano sulla Home (430 ms). Sul web l'entrata la fa già index.html
+/// con gli stessi numeri, quindi qui si parte dalla posizione finale. Stessa impaginazione di index.html.
+class IntroSplash extends StatefulWidget {
+  const IntroSplash({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<IntroSplash> createState() => _IntroSplashState();
+}
+
+class _IntroSplashState extends State<IntroSplash> with SingleTickerProviderStateMixin {
+  late final _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 320), value: kIsWeb ? 1 : 0);
+  bool _fading = false, _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // shortcut: l'originale resta fermo ~6 s a ogni avvio; qui 1,5 s, se Daniele lo vuole uguale basta cambiare il numero.
+    _in.forward().then((_) => Future.delayed(const Duration(milliseconds: kIsWeb ? 300 : 1500), () {
+          if (mounted) setState(() => _fading = true);
+        }));
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    super.dispose();
+  }
+
+  Widget _part(String asset, double fromY, {String? label}) => FadeTransition(
+        opacity: Tween(begin: 0.15, end: 1.0).animate(CurvedAnimation(parent: _in, curve: const Interval(0, 0.62))),
+        child: SlideTransition(
+          position:
+              Tween(begin: Offset(0, fromY), end: Offset.zero).animate(CurvedAnimation(parent: _in, curve: const Cubic(0, 0, 0.2, 1))),
+          child: Image.asset(asset, semanticLabel: label, excludeFromSemantics: label == null),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return widget.child;
+    return Stack(
+      children: [
+        widget.child,
+        AnimatedOpacity(
+          opacity: _fading ? 0 : 1,
+          duration: const Duration(milliseconds: 430),
+          onEnd: () => setState(() => _done = true),
+          child: ColoredBox(
+            color: const Color(0xFF1F1F1F),
+            child: LayoutBuilder(
+              builder: (context, c) => Padding(
+                padding: EdgeInsets.only(bottom: c.maxHeight * 0.14),
+                child: Center(
+                  child: SizedBox(
+                    width: c.maxWidth * 0.7 < 260 ? c.maxWidth * 0.7 : 260,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _part('assets/images/splash_logo.png', -0.58),
+                        _part('assets/images/splash_title.png', 0.83, label: 'Easy Lesson'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

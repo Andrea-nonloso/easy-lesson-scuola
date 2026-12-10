@@ -34,11 +34,14 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/images/app_icon.png"
-    background_color: "#16A34A"
-    theme_color: "#16A34A"
+    background_color: "#1F1F1F"
+    theme_color: "#0B5A00"
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/splash_logo.png
+    - assets/images/splash_title.png
   fonts:
     - family: Hind
       fonts:
