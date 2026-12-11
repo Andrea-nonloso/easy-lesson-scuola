@@ -81,7 +81,8 @@ class EasyLessonApp extends StatelessWidget {
       supportedLocales: const [Locale('it'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const Shell(),
-      builder: kIsWeb || defaultTargetPlatform == TargetPlatform.android
+      // Sul sito lo splash è in web/index.html (stessa animazione), così non aspetta le immagini di Flutter.
+      builder: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
           ? (context, child) => IntroSplash(child: appLogin ? LoginGate(child: child!) : child!)
           : null,
     );
@@ -101,14 +102,14 @@ class IntroSplash extends StatefulWidget {
 }
 
 class _IntroSplashState extends State<IntroSplash> with SingleTickerProviderStateMixin {
-  late final _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 320), value: kIsWeb ? 1 : 0);
+  late final _in = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
   bool _fading = false, _done = false;
 
   @override
   void initState() {
     super.initState();
     // shortcut: l'originale resta fermo ~6 s a ogni avvio; qui 1,5 s, se Daniele lo vuole uguale basta cambiare il numero.
-    _in.forward().then((_) => Future.delayed(const Duration(milliseconds: kIsWeb ? 300 : 1500), () {
+    _in.forward().then((_) => Future.delayed(const Duration(milliseconds: 1500), () {
           if (mounted) setState(() => _fading = true);
         }));
   }
