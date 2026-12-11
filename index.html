@@ -38,13 +38,15 @@
     /* Splash identico a quello dell'app originale: logo e scritta su fondo #1F1F1F. */
     html, body { margin: 0; height: 100%; background: #1F1F1F; }
     #splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1F1F1F; z-index: 10;
-      padding-bottom: 14vh; box-sizing: border-box; /* come l'originale: un po' sopra la metà */ }
+      padding-bottom: 14vh; box-sizing: border-box; /* come l'originale: un po' sopra la metà */ transition: opacity 430ms; }
+    #splash.out { opacity: 0; }
     #splash .logo { display: flex; flex-direction: column; width: min(260px, 70vw); }
     #splash img { display: block; width: 100%; height: auto; }
     /* Entrata come nell'app originale (misurata dalla registrazione): il logo scende, la scritta sale, entrambi compaiono.
-       Le percentuali sono dell'altezza di ogni immagine; lib/main.dart (IntroSplash) usa gli stessi numeri. */
-    #splash .logo img:first-child { animation: el-down 320ms cubic-bezier(0, 0, .2, 1) both, el-fade 200ms linear both; }
-    #splash .logo img:last-child { animation: el-up 320ms cubic-bezier(0, 0, .2, 1) both, el-fade 200ms linear both; }
+       Le percentuali sono dell'altezza di ogni immagine; lib/main.dart (IntroSplash, Android) usa gli stessi numeri.
+       Parte solo quando le immagini sono pronte (classe "ready"), se no sul telefono finisce prima che si vedano. */
+    #splash.ready .logo img:first-child { animation: el-down 320ms cubic-bezier(0, 0, .2, 1) both, el-fade 200ms linear both; }
+    #splash.ready .logo img:last-child { animation: el-up 320ms cubic-bezier(0, 0, .2, 1) both, el-fade 200ms linear both; }
     @keyframes el-down { from { transform: translateY(-58%); } }
     @keyframes el-up { from { transform: translateY(83%); } }
     @keyframes el-fade { from { opacity: .15; } }
@@ -72,11 +74,19 @@
     <button type="button" aria-label="Chiudi">×</button>
   </div>
   <script>
-    window.addEventListener('flutter-first-frame', function () {
+    (function () {
       var s = document.getElementById('splash');
-      if (s) s.remove();
-      document.body.style.background = '';
-    });
+      var imgs = [].slice.call(s.querySelectorAll('img'));
+      Promise.all(imgs.map(function (i) { return i.decode ? i.decode().catch(function () {}) : null; }))
+        .then(function () { s.classList.add('ready'); });
+      // Come l'app Android: quando l'app è pronta lo splash resta fermo 300 ms e poi sfuma in 430 ms.
+      window.addEventListener('flutter-first-frame', function () {
+        setTimeout(function () {
+          s.classList.add('out');
+          setTimeout(function () { s.remove(); document.body.style.background = ''; }, 430);
+        }, 300);
+      });
+    })();
     (function () {
       var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       var installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
